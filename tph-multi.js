@@ -14,22 +14,59 @@ const AI=[
 const STARTING=[['V. Ek','GK',68,.45],['T. Strand','RB',67,.38],['P. Ny','CB',69,.52],['A. Holm','CB',70,.60],['N. Falk','LB',66,.34],['K. Salo','CM',69,.50],['O. Lind','CM',68,.45],['M. Dahl','AM',67,.42],['L. Noor','ST',66,.38],['J. Berg','ST',70,.65],['E. Rami','RW',65,.30],['S. Vig','LW',64,.28],['F. Kroon','DM',65,.30],['I. Vale','CB',63,.22],['D. Miro','RB',62,.20],['A. Lyng','CM',64,.24],['T. Arvid','GK',61,.16],['H. Vale','ST',63,.25]].map(p=>({name:p[0],pos:p[1],rating:p[2],potential:p[2]+5,nationality:'Sweden',value:p[3]}));
 const MARKET=[{name:'A. Svensson',pos:'ST',club:'Helsinki Northern',nationality:'Sweden',rating:72,potential:78,value:1.2},{name:'L. Richter',pos:'CB',club:'Warsaw Sharks',nationality:'Germany',rating:71,potential:76,value:1},{name:'M. Costa',pos:'RW',club:'London United',nationality:'Portugal',rating:70,potential:75,value:.9},{name:'E. Nyman',pos:'GK',club:'Öresund Athletic',nationality:'Sweden',rating:69,potential:74,value:.75},{name:'T. Järv',pos:'CM',club:'Paris Eleven',nationality:'Finland',rating:68,potential:73,value:.6},{name:'R. Okafor',pos:'LB',club:'Formula FC',nationality:'Nigeria',rating:67,potential:72,value:.45}];
 
-let state,supa=null,user=null;
+let state,supa=null,user=null,allCloudClubs=[],sharedLeague=null;
 function fresh(){return{club:null,budget:5,matchIncome:0,stadium:{capacity:9000,level:1,upgrade:null},staff:{coach:68,medical:65,scouting:64},squad:STARTING.map(p=>({...p})),targets:MARKET.map(p=>({...p})),xi:['V. Ek','T. Strand','P. Ny','A. Holm','N. Falk','K. Salo','O. Lind','M. Dahl','E. Rami','S. Vig','J. Berg'],matchday:1,results:{},globalPlayers:[]}}
 try{state=JSON.parse(localStorage.getItem(SAVE)||'null')||fresh()}catch(e){state=fresh()}
 function save(){localStorage.setItem(SAVE,JSON.stringify(state));pushClubCloud()}
 
 async function initSupabase(){
- const cfg=window.TPH_SUPABASE||JSON.parse(localStorage.getItem(CONFIG)||'null');
+ const cfg=window.TPH_SUPABASE||{};
  if(!cfg?.url||!cfg?.anonKey)return;
- try{const mod=await import('https://esm.sh/@supabase/supabase-js@2');supa=mod.createClient(cfg.url,cfg.anonKey);supa.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;loadCloud()});const ses=await supa.auth.getSession();user=ses.data.session?.user||null;if(user)loadCloud()}catch(e){showToast('Cloud mode unavailable — local save active')}
+ try{
+  const mod=await import('https://esm.sh/@supabase/supabase-js@2');
+  supa=mod.createClient(cfg.url,cfg.anonKey);
+  supa.auth.onAuthStateChange((_event,session)=>{
+   user=session?.user||null;
+   if(user){$('#authScreen')?.classList.add('hidden');loadCloud()}else{$('#authScreen')?.classList.remove('hidden');renderAuth()}
+  });
+  const ses=await supa.auth.getSession();user=ses.data.session?.user||null;
+  if(user){state.manager=user.user_metadata?.name||user.email.split('@')[0];$('#authScreen')?.classList.add('hidden');await loadCloud()}else{$('#authScreen')?.classList.remove('hidden');renderAuth()}
+  supa.channel('tph-live').on('postgres_changes',{event:'*',schema:'public',table:'tph_clubs'},()=>loadCloud()).on('postgres_changes',{event:'*',schema:'public',table:'tph_league_state'},()=>loadCloud()).subscribe();
+ }catch(e){showToast('Cloud unavailable — local mode active')}
 }
-async function pushClubCloud(){if(!supa||!user||!state.club)return;await supa.from('tph_clubs').upsert({user_id:user.id,club_name:state.club.name,city:state.club.city,stadium:state.club.stadium,colour:state.club.colour,secondary:state.club.secondary,logo:state.club.logo||null,budget:state.budget,capacity:state.stadium.capacity,matchday:state.matchday,squad:state.squad,xi:state.xi,results:state.results,staff:state.staff,manager_name:state.manager}, {onConflict:'user_id'})}
-async function loadCloud(){const {data}=await supa.from('tph_clubs').select('*').eq('user_id',user.id).maybeSingle();if(data){state.club={name:data.club_name,city:data.city,stadium:data.stadium,colour:data.colour,secondary:data.secondary,logo:data.logo,manager:data.manager_name,initials:data.club_name.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase()};state.manager=data.manager_name;state.budget=data.budget||5;state.stadium.capacity=data.capacity||9000;state.matchday=data.matchday||1;state.squad=data.squad||state.squad;state.xi=data.xi||state.xi;state.results=data.results||{};state.staff=data.staff||state.staff}const {data:global}=await supa.from('tph_global_players').select('*');state.globalPlayers=(global||[]).map(p=>({name:p.name,nationality:p.nationality,pos:p.position,rating:p.ovr,potential:p.potential,team:p.team_name,value:.01*p.ovr}));renderAll()}
+
+async function pushClubCloud(){
+ if(!supa||!user||!state.club)return;
+ await supa.from('tph_clubs').upsert({user_id:user.id,club_name:state.club.name,city:state.club.city,stadium:state.club.stadium,colour:state.club.colour,secondary:state.club.secondary,logo:state.club.logo||null,budget:state.budget,capacity:state.stadium.capacity,matchday:state.matchday,squad:state.squad,xi:state.xi,results:state.results,staff:state.staff,manager_name:state.manager},{onConflict:'user_id'});
+ await supa.from('tph_league_state').upsert({id:'main',matchday:state.matchday,results:state.results,updated_at:new Date().toISOString()},{onConflict:'id'});
+}
+
+async function loadCloud(){
+ if(!supa||!user)return;
+ const [{data:own},{data:clubs},{data:league},{data:global}]=await Promise.all([
+  supa.from('tph_clubs').select('*').eq('user_id',user.id).maybeSingle(),
+  supa.from('tph_clubs').select('*'),
+  supa.from('tph_league_state').select('*').eq('id','main').maybeSingle(),
+  supa.from('tph_global_players').select('*')
+ ]);
+ allCloudClubs=clubs||[];
+ if(own){state.club={name:own.club_name,city:own.city,stadium:own.stadium,colour:own.colour,secondary:own.secondary,logo:own.logo,manager:own.manager_name,initials:own.club_name.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase()};state.manager=own.manager_name;state.budget=own.budget||5;state.stadium.capacity=own.capacity||9000;state.matchday=own.matchday||1;state.squad=own.squad||state.squad;state.xi=own.xi||state.xi;state.staff=own.staff||state.staff}
+ if(league?.results)state.results=league.results;
+ if(league?.matchday)state.matchday=league.matchday;
+ state.globalPlayers=(global||[]).map(p=>({name:p.name,nationality:p.nationality,pos:p.position,rating:p.ovr,potential:p.potential,team:p.team_name,value:.01*p.ovr}));
+ renderAll();
+}
+
 function money(n){return n>=1?`€${n.toFixed(n<10?1:0)}M`:`€${Math.round(n*1000)}k`}
 function logo(team,size='club-logo'){if(team.logo)return`<img class="${size}" src="${team.logo}" alt="${team.name} logo">`;const text=team.logoSeed||team.initials||team.name.split(' ').map(x=>x[0]).join('').slice(0,3);const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 4 88 18v26c0 26-15 42-38 52C27 86 12 70 12 44V18z" fill="${team.colour||'#6d3fc0'}" stroke="${team.secondary||'#fff'}" stroke-width="5"/><circle cx="50" cy="47" r="24" fill="none" stroke="${team.secondary||'#fff'}" stroke-width="3"/><text x="50" y="54" text-anchor="middle" fill="${team.secondary||'#fff'}" font-weight="900" font-size="18">${text}</text></svg>`;return`<img class="${size}" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}" alt="${team.name} logo">`}
 function avg(){const xi=state.squad.filter(p=>state.xi.includes(p.name));return xi.length?Math.round(xi.reduce((n,p)=>n+p.rating,0)/xi.length):68}
-function teams(){return[state.club?{...state.club,logoSeed:state.club.initials,rating:avg(),human:true}:{name:'Create your club',stadium:'League Ground',colour:'#6d3fc0',secondary:'#fff',rating:68,human:false,open:true,logoSeed:'N10'},...AI.map(t=>({...t,human:false}))].slice(0,10)}
+function teams(){
+ const human=allCloudClubs.length?allCloudClubs.map(c=>({name:c.club_name,city:c.city,stadium:c.stadium,colour:c.colour,secondary:c.secondary,logo:c.logo,initials:c.club_name.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase(),rating:68,human:true})):(state.club?[{...state.club,logoSeed:state.club.initials,rating:avg(),human:true}]:[]);
+ const ai=AI.map(t=>({...t,human:false}));
+ human.forEach((club,index)=>{if(index<ai.length)ai[index]={...club,name:club.name}});
+ const remaining=ai.slice(human.length);
+ return [...human,...remaining].slice(0,10);
+}
 function poisson(l){let k=0,p=1,L=Math.exp(-l);do{k++;p*=Math.random()}while(p>L);return k-1}
 function matchDate(md){const d=new Date(2026,11,6);d.setDate(d.getDate()+((md-1)*7));return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
 
@@ -75,9 +112,16 @@ async function hashPassword(password,salt){const enc=new TextEncoder(),key=await
 function randomSalt(){return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('')}
 
 function renderAdmin(){
- if(state.managerEmail?.toLower !== undefined){}
- const account=JSON.parse(localStorage.getItem('tph-account')||'null');
- if(account?.email==='hildingws2013@gmail.com'||state.admin){const targetTeams=[state.club?.name,...AI.map(t=>t.name)].filter(Boolean);$('#adminPage').innerHTML=`<article class="panel info-card"><h2>Global player creator</h2><p>Admin: hildingws2013@gmail.com</p><div class="detail-grid"><label>Player name<input id="adminPlayerName"></label><label>Nationality<input id="adminNationality"></label><label>Overall<input id="adminOVR" type="number" min="40" max="99" value="70"></label><label>Potential<input id="adminPotential" type="number" min="40" max="99" value="75"></label><label>Position<select id="adminPosition"><option>GK</option><option>RB</option><option>CB</option><option>LB</option><option>DM</option><option>CM</option><option>AM</option><option>RW</option><option>LW</option><option>ST</option></select></label><label>Team<select id="adminTeam">${targetTeams.map(n=>`<option>${n}</option>`).join('')}</select></label></div><button class="primary wide" id="addGlobalPlayer">Add globally</button></article>`;$('#addGlobalPlayer').onclick=addGlobalPlayer}else $('#adminPage').innerHTML=`<article class="panel info-card"><h2>Administration</h2><p>This area is available to the authorised account.</p></article>`
+ const local=JSON.parse(localStorage.getItem('tph-account')||'null');
+ const email=(user?.email||local?.email||'').toLowerCase();
+ const isAdmin=email==='hildingws2013@gmail.com';
+ const navLabel=$('#adminNavLabel'),navButton=$('#adminNavButton');
+ if(navLabel)navLabel.hidden=!isAdmin;if(navButton)navButton.hidden=!isAdmin;
+ if(!isAdmin){if($('#adminPage'))$('#adminPage').innerHTML='';return}
+ const targetTeams=[...(allCloudClubs.map(c=>c.club_name)),...AI.map(t=>t.name)];
+ const unique=[...new Set(targetTeams)];
+ $('#adminPage').innerHTML=`<article class="panel info-card"><h2>Global player creator</h2><p>Admin: hildingws2013@gmail.com</p><div class="detail-grid"><label>Player name<input id="adminPlayerName"></label><label>Nationality<input id="adminNationality"></label><label>Overall<input id="adminOVR" type="number" min="40" max="99" value="70"></label><label>Potential<input id="adminPotential" type="number" min="40" max="99" value="75"></label><label>Position<select id="adminPosition"><option>GK</option><option>RB</option><option>CB</option><option>LB</option><option>DM</option><option>CM</option><option>AM</option><option>RW</option><option>LW</option><option>ST</option></select></label><label>Team<select id="adminTeam">${unique.map(n=>`<option>${n}</option>`).join('')}</select></label></div><button class="primary wide" id="addGlobalPlayer">Add globally</button></article>`;
+ $('#addGlobalPlayer').onclick=addGlobalPlayer;
 }
 async function addGlobalPlayer(){const name=$('#adminPlayerName').value.trim(),nationality=$('#adminNationality').value.trim(),rating=+$('#adminOVR').value,potential=+$('#adminPotential').value,pos=$('#adminPosition').value,team=$('#adminTeam').value;if(!name||!nationality)return showToast('Complete the player details');const player={name,nationality,rating,potential,pos,value:rating*.01};state.globalPlayers.push({...player,team});if(team===state.club?.name)state.squad.push(player);if(supa&&user){const {error}=await supa.from('tph_global_players').insert({name,nationality,position:pos,ovr:rating,potential,team_name:team,created_by:user.id});if(error)return showToast(error.message)}save();renderAll();showToast(`${name} added globally to ${team}`)}
 
@@ -89,7 +133,7 @@ function showToast(text){const t=$('#toast');t.textContent=text;t.classList.add(
 
 $('#mainNav')?.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)navigate(b.dataset.view)});$('#mobileMenu').onclick=()=>$('#sidebar').classList.toggle('open');$('#closeClubDialog').onclick=()=>$('#clubDialog').close();$('#clubLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024)return showToast('Logo must be under 2 MB');const r=new FileReader;r.onload=()=>{$('#logoPreview').innerHTML=`<img src="${r.result}">`;$('#logoPreview').dataset.logo=r.result};r.readAsDataURL(f)};
 $('#clubForm').onsubmit=e=>{e.preventDefault();const account=JSON.parse(localStorage.getItem('tph-account')||'null');state.club={name:$('#clubName').value.trim(),city:$('#clubCity').value.trim(),stadium:$('#clubStadium').value.trim(),colour:$('#clubColour').value,secondary:$('#clubSecondary').value,logo:$('#logoPreview').dataset.logo||state.club?.logo||null,initials:$('#clubName').value.trim().split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase(),manager:state.manager||account?.name||'Manager'};state.manager=state.manager||account?.name||'Manager';save();$('#clubDialog').close();renderAll();showToast('Club created');};
-$('#accountButton').onclick=()=>{if(confirm('Log out of Tph Football?')){localStorage.removeItem('tph-remember');sessionStorage.removeItem('tph-session');state.manager=null;save();renderAuth()}};
+$('#accountButton').onclick=async()=>{if(confirm('Log out of Tph Football?')){if(supa&&user)await supa.auth.signOut();localStorage.removeItem('tph-remember');sessionStorage.removeItem('tph-session');user=null;state.manager=null;save();renderAuth();renderAll()}};
 
 initSupabase();renderAuth();renderAll();
 document.addEventListener('submit',async e=>{if(e.target.id!=='authForm'||!supa)return;e.preventDefault();e.stopImmediatePropagation();const mode=$('.auth-tabs button.active')?.dataset.auth||'login',email=$('#authEmail').value.trim().toLowerCase(),password=$('#authPassword').value,name=$('#authName')?.value.trim();if(password.length<8)return $('#authError').textContent='Password must contain at least 8 characters.';if(mode==='signup'&&!name)return $('#authError').textContent='Enter your manager name.';const res=mode==='signup'?await supa.auth.signUp({email,password,options:{data:{name}}}):await supa.auth.signInWithPassword({email,password});if(res.error)return $('#authError').textContent=res.error.message;user=res.data.user||res.data.session?.user||null;if(mode==='signup')state.manager=name;else state.manager=res.data.user?.user_metadata?.name||email.split('@')[0];save();$('#authScreen').classList.add('hidden');if($('#rememberMe').checked)localStorage.setItem('tph-remember','1');if(!state.club)setTimeout(()=>openClub(true),180);loadCloud()},true);

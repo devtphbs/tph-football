@@ -30,8 +30,27 @@ create table if not exists public.tph_global_players (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.tph_league_state (
+  id text primary key default 'main',
+  matchday integer not null default 1,
+  results jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
 alter table public.tph_clubs enable row level security;
 alter table public.tph_global_players enable row level security;
+alter table public.tph_league_state enable row level security;
+
+drop policy if exists "clubs readable" on public.tph_clubs;
+drop policy if exists "club insert" on public.tph_clubs;
+drop policy if exists "club update" on public.tph_clubs;
+drop policy if exists "club delete" on public.tph_clubs;
+drop policy if exists "global players readable" on public.tph_global_players;
+drop policy if exists "admin creates global players" on public.tph_global_players;
+drop policy if exists "admin deletes global players" on public.tph_global_players;
+drop policy if exists "league state readable" on public.tph_league_state;
+drop policy if exists "league state update" on public.tph_league_state;
+drop policy if exists "league state insert" on public.tph_league_state;
 
 create policy "clubs readable" on public.tph_clubs for select to authenticated using (true);
 create policy "club insert" on public.tph_clubs for insert to authenticated with check (auth.uid()=user_id);
@@ -43,3 +62,13 @@ create policy "admin creates global players" on public.tph_global_players for in
   with check ((auth.jwt()->>'email')='hildingws2013@gmail.com' and auth.uid()=created_by);
 create policy "admin deletes global players" on public.tph_global_players for delete to authenticated
   using ((auth.jwt()->>'email')='hildingws2013@gmail.com');
+
+create policy "league state readable" on public.tph_league_state for select to authenticated using (true);
+create policy "league state update" on public.tph_league_state for update to authenticated using (true);
+create policy "league state insert" on public.tph_league_state for insert to authenticated with check (true);
+
+do $$ begin
+  begin alter publication supabase_realtime add table public.tph_clubs; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.tph_global_players; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.tph_league_state; exception when duplicate_object then null; end;
+end $$;
