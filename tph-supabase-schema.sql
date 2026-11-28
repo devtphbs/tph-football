@@ -52,6 +52,7 @@ drop policy if exists "admin deletes global players" on public.tph_global_player
 drop policy if exists "league state readable" on public.tph_league_state;
 drop policy if exists "league state update" on public.tph_league_state;
 drop policy if exists "league state insert" on public.tph_league_state;
+drop policy if exists "admin updates club money" on public.tph_clubs;
 
 create policy "clubs readable" on public.tph_clubs for select to authenticated using (true);
 create policy "club insert" on public.tph_clubs for insert to authenticated with check (auth.uid()=user_id);
@@ -67,9 +68,14 @@ create policy "admin deletes global players" on public.tph_global_players for de
 create policy "league state readable" on public.tph_league_state for select to authenticated using (true);
 create policy "league state update" on public.tph_league_state for update to authenticated using (true);
 create policy "league state insert" on public.tph_league_state for insert to authenticated with check (true);
+create policy "admin updates club money" on public.tph_clubs for update to authenticated
+  using ((auth.jwt()->>'email')='hildingws2013@gmail.com')
+  with check ((auth.jwt()->>'email')='hildingws2013@gmail.com');
 
 do $$ begin
   begin alter publication supabase_realtime add table public.tph_clubs; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.tph_global_players; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.tph_league_state; exception when duplicate_object then null; end;
 end $$;
+
+truncate table public.tph_clubs, public.tph_global_players, public.tph_league_state restart identity cascade;
