@@ -103,6 +103,7 @@ do $$ begin
   begin alter publication supabase_realtime add table public.tph_matches; exception when duplicate_object then null; end;
 end $$;
 
-truncate table public.tph_clubs, public.tph_global_players, public.tph_league_state, public.tph_matches restart identity cascade;
-
 alter table public.tph_clubs drop constraint if exists tph_clubs_user_id_fkey;
+
+-- Safe setup SQL: rerunning this file does not delete clubs or matches.
+-- Run RESET-MULTIPLAYER.sql only for an intentional full reset.
