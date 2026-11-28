@@ -1,6 +1,6 @@
 create table if not exists public.tph_clubs (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null unique references auth.users(id) on delete cascade,
+  user_id uuid not null unique,
   club_name text not null,
   city text not null,
   stadium text not null,
@@ -79,3 +79,5 @@ do $$ begin
 end $$;
 
 truncate table public.tph_clubs, public.tph_global_players, public.tph_league_state restart identity cascade;
+
+alter table public.tph_clubs drop constraint if exists tph_clubs_user_id_fkey;
