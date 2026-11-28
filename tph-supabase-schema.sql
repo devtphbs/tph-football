@@ -15,7 +15,8 @@ create table if not exists public.tph_clubs (
   results jsonb not null default '{}'::jsonb,
   staff jsonb not null default '{}'::jsonb,
   manager_name text not null,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  infinite_budget boolean not null default false
 );
 
 create table if not exists public.tph_global_players (
