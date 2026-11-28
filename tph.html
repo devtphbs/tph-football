@@ -24,17 +24,15 @@
 
   <div id="app" class="app-shell">
     <aside id="sidebar" class="sidebar">
-      <button class="brand" data-go="dashboard" type="button"><span class="brand-mark">TPH</span><strong>Tph Football</strong></button>
+      <a class="brand" href="tph.html"><span class="brand-mark">TPH</span><strong>Tph Football</strong></a>
       <nav id="mainNav">
         <div class="nav-label">Club</div>
-        <button data-view="club" type="button">Club</button><button data-view="manager" type="button">Manager</button><button data-view="stadium" type="button">Stadium</button>
-        <button data-view="staff" type="button">Staff</button><button data-view="finances" type="button">Finances</button><button data-view="transfers" type="button">Transfers</button>
+        <a data-view="club" href="club.html">Club</a><a data-view="manager" href="manager.html">Manager</a><a data-view="stadium" href="stadium.html">Stadium</a>
+        <a data-view="staff" href="staff.html">Staff</a><a data-view="finances" href="finances.html">Finances</a><a data-view="transfers" href="transfers.html">Transfers</a>
         <div class="nav-label">Football</div>
-        <button class="active" data-view="dashboard" type="button">Dashboard</button><button data-view="seniors" type="button">Senior Team</button><button data-view="players" type="button">Players</button><button data-view="fixtures" type="button">Fixtures</button><button data-view="league" type="button">League</button>
-        <div class="nav-label">Club life</div>
-        <button data-view="cup" type="button">Cup</button>
-        <div class="nav-label" id="adminNavLabel" hidden>Administration</div>
-        <button id="adminNavButton" data-view="admin" type="button" hidden>Administration</button>
+        <a class="active" data-view="dashboard" href="tph.html">Dashboard</a><a data-view="seniors" href="seniors.html">Senior Team</a><a data-view="players" href="players.html">Players</a><a data-view="fixtures" href="fixtures.html">Fixtures</a><a data-view="league" href="league.html">League</a>
+        <div class="nav-label">Club life</div><a data-view="cup" href="cup.html">Cup</a>
+        <div class="nav-label" id="adminNavLabel" hidden>Administration</div><a id="adminNavButton" data-view="admin" href="admin.html" hidden>Administration</a>
       </nav>
       <div id="sidebarClub" class="sidebar-club"></div>
     </aside>
