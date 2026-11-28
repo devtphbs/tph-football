@@ -1,0 +1,45 @@
+create table if not exists public.tph_clubs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  club_name text not null,
+  city text not null,
+  stadium text not null,
+  colour text not null,
+  secondary text not null,
+  logo text,
+  budget numeric not null default 5,
+  capacity integer not null default 9000,
+  matchday integer not null default 1,
+  squad jsonb not null default '[]'::jsonb,
+  xi jsonb not null default '[]'::jsonb,
+  results jsonb not null default '{}'::jsonb,
+  staff jsonb not null default '{}'::jsonb,
+  manager_name text not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.tph_global_players (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  nationality text not null,
+  position text not null,
+  ovr integer not null,
+  potential integer not null,
+  team_name text not null,
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
+
+alter table public.tph_clubs enable row level security;
+alter table public.tph_global_players enable row level security;
+
+create policy "clubs readable" on public.tph_clubs for select to authenticated using (true);
+create policy "club insert" on public.tph_clubs for insert to authenticated with check (auth.uid()=user_id);
+create policy "club update" on public.tph_clubs for update to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+create policy "club delete" on public.tph_clubs for delete to authenticated using (auth.uid()=user_id);
+
+create policy "global players readable" on public.tph_global_players for select to authenticated using (true);
+create policy "admin creates global players" on public.tph_global_players for insert to authenticated
+  with check ((auth.jwt()->>'email')='hildingws2013@gmail.com' and auth.uid()=created_by);
+create policy "admin deletes global players" on public.tph_global_players for delete to authenticated
+  using ((auth.jwt()->>'email')='hildingws2013@gmail.com');

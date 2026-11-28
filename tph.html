@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tph Football</title>
+  <link rel="stylesheet" href="tph-dark.css">
+  <link rel="stylesheet" href="tph-final.css">
+  <script src="tph-supabase-config.js"></script>
+</head>
+<body>
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-art"><div class="auth-badge">TPH</div><h1>Football,<br>made yours.</h1><p>Build a club. Manage every detail. Chase the title.</p></div>
+    <div class="auth-card">
+      <div class="auth-brand"><span>TPH</span><strong>TPH Football</strong></div>
+      <div class="auth-tabs"><button class="active" data-auth="login" type="button">Log in</button><button data-auth="signup" type="button">Sign up</button></div>
+      <form id="authForm">
+        <label class="signup-field">Manager name<input id="managerName" autocomplete="name" maxlength="40"></label>
+        <label>Email address<input id="authEmail" type="email" autocomplete="email" required></label>
+        <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required><small id="passwordHint">Use at least 8 characters</small></label>
+        <label class="check-row"><input id="rememberMe" type="checkbox"><span>Remember me</span></label>
+        <button id="authSubmit" class="primary wide" type="submit">Log in</button>
+      </form>
+      <p id="authError" class="auth-error"></p>
+    </div>
+  </section>
+
+  <div id="app" class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <button class="brand" data-go="dashboard" type="button"><span class="brand-mark">TPH</span><strong>Tph Football</strong></button>
+      <nav id="mainNav">
+        <div class="nav-label">Club</div>
+        <button data-view="club" type="button">Club</button><button data-view="manager" type="button">Manager</button><button data-view="stadium" type="button">Stadium</button>
+        <button data-view="staff" type="button">Staff</button><button data-view="finances" type="button">Finances</button><button data-view="transfers" type="button">Transfers</button>
+        <div class="nav-label">Football</div>
+        <button class="active" data-view="dashboard" type="button">Dashboard</button><button data-view="seniors" type="button">Senior Team</button><button data-view="players" type="button">Players</button><button data-view="fixtures" type="button">Fixtures</button><button data-view="league" type="button">League</button>
+        <div class="nav-label">Club life</div>
+        <button data-view="cup" type="button">Cup</button>
+        <div class="nav-label">Administration</div>
+        <button data-view="admin" type="button">Administration</button>
+      </nav>
+      <div id="sidebarClub" class="sidebar-club"></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><button id="mobileMenu" class="mobile-menu" type="button">☰</button><div><p id="seasonLabel">SEASON 2026/27</p><h1 id="pageTitle">Dashboard</h1></div><button id="accountButton" class="account-button" type="button">Account</button></header>
+
+      <section id="dashboard" class="view active"><div id="dashboardGrid" class="dashboard-grid"></div></section>
+      <section id="club" class="view"><div id="clubPage"></div></section>
+      <section id="manager" class="view"><div id="managerPage"></div></section>
+      <section id="stadium" class="view"><div id="stadiumPage"></div></section>
+      <section id="staff" class="view"><div id="staffPage"></div></section>
+      <section id="finances" class="view"><div id="financesPage"></div></section>
+      <section id="transfers" class="view"><div id="transfersPage"></div></section>
+      <section id="seniors" class="view"><div id="seniorsPage"></div></section>
+      <section id="players" class="view"><div id="playersPage"></div></section>
+      <section id="fixtures" class="view"><div id="fixturesPage"></div></section>
+      <section id="league" class="view"><div id="leaguePage"></div></section>
+      <section id="cup" class="view"><div id="cupPage"></div></section>
+      <section id="admin" class="view"><div id="adminPage"></div></section>
+    </main>
+  </div>
+
+  <dialog id="clubDialog"><form id="clubForm">
+    <button id="closeClubDialog" class="close" type="button">×</button><p class="eyebrow">NEW CLUB</p><h2>Set up your club</h2>
+    <label>Club name<input id="clubName" maxlength="30" required></label>
+    <div class="form-grid"><label>Club city<input id="clubCity" maxlength="30" required></label><label>Stadium name<input id="clubStadium" maxlength="40" required></label></div>
+    <div class="form-grid"><label>Primary colour<input id="clubColour" type="color" value="#6d3fc0"></label><label>Secondary colour<input id="clubSecondary" type="color" value="#f1e9ff"></label></div>
+    <label class="logo-upload">Club logo <span>Upload PNG, JPG or SVG</span><input id="clubLogo" type="file" accept="image/png,image/jpeg,image/svg+xml"></label>
+    <div id="logoPreview" class="logo-preview">No logo selected</div>
+    <button class="primary wide" type="submit">Create club</button>
+  </form></dialog>
+
+  <dialog id="matchDialog" class="match-dialog"><div class="match-screen"><button id="closeMatch" class="close light" type="button">×</button><div class="match-status"><span id="matchMinute">0'</span><span id="matchPhase">KICK OFF</span></div><div class="match-scoreboard"><div id="matchHome"></div><strong id="matchScore">0 – 0</strong><div id="matchAway"></div></div><div class="match-timeline"><span id="timelineProgress"></span></div><div id="matchEvents" class="match-events"></div></div></dialog>
+  <div id="toast" role="status"></div>
+  <script src="tph-multi.js" defer></script>
+</body>
+</html>

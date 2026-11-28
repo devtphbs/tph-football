@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nordic 10</title>
+  <link rel="stylesheet" href="game.css">
+  <meta http-equiv="refresh" content="0; url=tph.html">
+</head>
+<body>
+  <section id="welcomeScreen" class="welcome-screen" aria-label="Nordic 10 account">
+    <div class="welcome-card">
+      <span class="welcome-crest">N10</span>
+      <p class="eyebrow">NORDIC 10 MANAGER</p>
+      <h2 id="welcomeTitle">Welcome back</h2>
+      <div class="welcome-tabs"><button type="button" class="active" data-auth="login">Log in</button><button type="button" data-auth="signup">Sign up</button></div>
+      <form id="welcomeForm">
+        <label id="signupNameLabel" class="signup-only">Name<input id="signupName" maxlength="40"></label>
+        <label>Email<input id="welcomeEmail" type="email" autocomplete="email" required></label>
+        <label>Password<input id="welcomePassword" type="password" minlength="4" autocomplete="current-password" required></label>
+        <button class="primary welcome-submit" type="submit">Log in</button>
+      </form>
+    </div>
+  </section>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-crest">N10</span><span>NORDIC 10</span></div>
+      <nav id="nav">
+        <button class="active" data-view="dashboard">Dashboard</button>
+        <button data-view="club">Your club</button>
+        <button data-view="squad">Squad</button>
+        <button data-view="fixtures">Fixtures</button>
+        <button data-view="transfers">Transfers</button>
+        <button data-view="league">League</button>
+      </nav>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <button id="mobileMenu" class="mobile-menu" aria-label="Open menu">☰</button>
+        <div><p id="seasonLabel">SEASON 2026/27</p><h1 id="pageTitle">Dashboard</h1></div>
+        <button id="headerAccount" class="account" type="button">Account</button>
+      </header>
+
+      <section id="dashboard" class="view active">
+        <div class="dashboard-grid">
+          <article class="next-match panel">
+            <p>MATCHDAY 1 · NEXT SUNDAY</p>
+            <div class="match-teams"><div id="heroHome"></div><b>VS</b><div id="heroAway"></div></div>
+            <div class="match-info"><span>6 December 2026</span><span>15:00 CET</span><span id="nextVenue">League Ground</span></div>
+          </article>
+          <article class="panel standings"><div class="panel-title"><h2>League table</h2><button data-go="league">Full table</button></div><div id="miniTable"></div></article>
+          <article class="panel club-summary"><div class="panel-title"><h2>Club overview</h2></div><div id="clubSummary"></div></article>
+          <article class="panel news"><div class="panel-title"><h2>League news</h2></div><div id="leagueNews"></div></article>
+        </div>
+      </section>
+
+      <section id="club" class="view"><article class="panel club-builder-page"><div class="panel-title"><h2>Club identity</h2></div><div id="clubDetails"></div></article></section>
+      <section id="squad" class="view"><article class="panel"><div class="panel-title"><h2>Squad</h2><span class="budget" id="squadBudget">€5.0M</span></div><div id="playerTable"></div></article></section>
+      <section id="fixtures" class="view"><article class="panel"><div class="panel-title"><h2>Season fixtures</h2></div><div id="fixtureList"></div></article></section>
+      <section id="transfers" class="view"><article class="panel"><div class="panel-title"><h2>Transfer market</h2><span class="budget" id="transferBudget">€5.0M</span></div><div id="marketTable"></div></article></section>
+      <section id="league" class="view"><article class="panel"><div class="panel-title"><h2>Nordic 10 standings</h2><span class="league-badge">10 clubs</span></div><div id="fullTable"></div></article></section>
+    </main>
+  </div>
+
+  <dialog id="createClubDialog"><form id="clubForm"><button type="button" class="close" id="closeClub">×</button><p class="eyebrow">CREATE YOUR CLUB</p><h2>Join the league</h2><label>Club name<input id="clubName" maxlength="28" required></label><label>Manager name<input id="managerName" maxlength="28" required></label><label>Club colours</label><div class="color-options" id="colourOptions"><button type="button" data-colour="#392D73" class="selected"><i style="background:#392D73"></i></button><button type="button" data-colour="#5A3DAA"><i style="background:#5A3DAA"></i></button><button type="button" data-colour="#2E1C50"><i style="background:#2E1C50"></i></button><button type="button" data-colour="#7A4BAA"><i style="background:#7A4BAA"></i></button></div><label>Logo initials<input id="clubInitials" maxlength="3" value="N10" required></label><button class="primary" type="submit">Create club</button></form></dialog>
+  <div id="toast" role="status"></div>
+  <script src="game2.js" defer></script>
+</body></html>
